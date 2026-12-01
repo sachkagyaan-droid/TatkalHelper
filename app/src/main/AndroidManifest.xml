@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://android.com"
-    package="com.tatkal.helper">
+<manifest xmlns:android="http://android.com">
 
-    <!-- Screen ke upar Floating Bubble dikhane ki permission -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -13,7 +12,6 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
-        <!-- Main App Screen -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -23,11 +21,11 @@
             </intent-filter>
         </activity>
 
-        <!-- Floating Bubble Service -->
         <service
             android:name=".FloatingBubbleService"
             android:enabled="true"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="specialUse" />
 
     </application>
 </manifest>
