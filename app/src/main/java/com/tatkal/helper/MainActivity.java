@@ -14,6 +14,8 @@ import android.view.View;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -27,9 +29,33 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private TextView timerText, quotaAdviceText;
-    private EditText nameInput, ageInput, upiInput, trainNoInput, fromStnInput, toStnInput;
+    private EditText nameInput, ageInput, upiInput, trainNoInput;
+    private AutoCompleteTextView fromStnInput, toStnInput;
     private WebView liveWebView;
     private Handler handler = new Handler();
+
+    // India ke Pramukh Stations (Code + Full Name)
+    private static final String[] STATIONS = new String[]{
+        "CPR - Chhapra Junction", "GKP - Gorakhpur Junction", "PNBE - Patna Junction",
+        "DNR - Danapur", "ARA - Ara Junction", "BXR - Buxar", "MFP - Muzaffarpur Junction",
+        "DBG - Darbhanga Junction", "BJU - Barauni Junction", "SPJ - Samastipur Junction",
+        "GAYA - Gaya Junction", "BGP - Bhagalpur", "SHC - Saharsa Junction",
+        "KIR - Katihar Junction", "NJP - New Jalpaiguri", "SV - Siwan Junction",
+        "DEOS - Deoria Sadar", "BSB - Varanasi Junction", "DDU - Pt. DD Upadhyaya Jn",
+        "PRYJ - Prayagraj Junction", "CNB - Kanpur Central", "LKO - Lucknow Charbagh",
+        "NDLS - New Delhi", "ANVT - Anand Vihar Terminal", "DLI - Old Delhi",
+        "ST - Surat", "AKV - Ankleshwar Junction", "BRC - Vadodara Junction",
+        "ADI - Ahmedabad Junction", "VAPI - Vapi", "BDTS - Bandra Terminus",
+        "LTT - Lokmanya Tilak Terminus", "CSMT - Chhatrapati Shivaji Maharaj Terminus",
+        "MMCT - Mumbai Central", "KYN - Kalyan Junction", "PUNE - Pune Junction",
+        "NGP - Nagpur Junction", "BPL - Bhopal Junction", "JBP - Jabalpur",
+        "ET - Itarsi Junction", "BSL - Bhusaval Junction", "HWH - Howrah Junction",
+        "SDAH - Sealdah", "TATA - Tatanagar Junction", "RNC - Ranchi",
+        "DHN - Dhanbad Junction", "BSP - Bilaspur Junction", "R - Raipur Junction",
+        "SC - Secunderabad Junction", "SBC - KSR Bengaluru", "YPR - Yesvantpur Junction",
+        "MAS - MGR Chennai Central", "JP - Jaipur Junction", "UDZ - Udaipur City",
+        "JAT - Jammu Tawi", "ASR - Amritsar Junction", "CDG - Chandigarh"
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,41 +97,48 @@ public class MainActivity extends Activity {
             if (tNo.isEmpty()) {
                 Toast.makeText(this, "Pehle Train Number dalein!", Toast.LENGTH_SHORT).show();
             } else {
-                searchInApp(tNo + " train schedule route live running status");
+                searchInApp(tNo + " train route schedule live running status");
             }
         });
         layout.addView(checkTrainBtn);
 
-        // SECTION 2: Live Seat Availability & Alternate Route Finder
-        addSectionTitle(layout, "2️⃣ Live Seat, Tatkal Quota & Alternate Route");
-        fromStnInput = new EditText(this);
-        fromStnInput.setHint("From Station Code (e.g. PNBE ya BJU)");
+        // SECTION 2: Station Autocomplete + Live Seat & Alternate Route
+        addSectionTitle(layout, "2️⃣ Station Code Ya Naam Likhein (Auto-Suggest)");
+        ArrayAdapter<String> stationAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_dropdown_item_1line, STATIONS);
+
+        fromStnInput = new AutoCompleteTextView(this);
+        fromStnInput.setHint("From: Type CPR, GKP, PNBE ya Chhapra...");
+        fromStnInput.setThreshold(1);
+        fromStnInput.setAdapter(stationAdapter);
         layout.addView(fromStnInput);
 
-        toStnInput = new EditText(this);
-        toStnInput.setHint("To Station Code (e.g. NDLS ya ST)");
+        toStnInput = new AutoCompleteTextView(this);
+        toStnInput.setHint("To: Type ST, AKV, ADI, NDLS ya Surat...");
+        toStnInput.setThreshold(1);
+        toStnInput.setAdapter(stationAdapter);
         layout.addView(toStnInput);
 
         Button checkSeatBtn = createStyledButton("💺 Check Live Seats & Tatkal Quota", "#2E7D32");
         checkSeatBtn.setOnClickListener(v -> {
-            String from = fromStnInput.getText().toString().trim().toUpperCase();
-            String to = toStnInput.getText().toString().trim().toUpperCase();
+            String from = extractCode(fromStnInput.getText().toString());
+            String to = extractCode(toStnInput.getText().toString());
             if (from.isEmpty() || to.isEmpty()) {
-                Toast.makeText(this, "From aur To Station Code dalein!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "From aur To Station chunein!", Toast.LENGTH_SHORT).show();
             } else {
-                searchInApp("trains between " + from + " to " + to + " tatkal seat availability");
+                searchInApp("trains from " + from + " to " + to + " tatkal seat availability");
             }
         });
         layout.addView(checkSeatBtn);
 
         Button altRouteBtn = createStyledButton("🔄 Alternate Route / Connecting Trains (Jugaad)", "#F57C00");
         altRouteBtn.setOnClickListener(v -> {
-            String from = fromStnInput.getText().toString().trim().toUpperCase();
-            String to = toStnInput.getText().toString().trim().toUpperCase();
+            String from = extractCode(fromStnInput.getText().toString());
+            String to = extractCode(toStnInput.getText().toString());
             if (from.isEmpty() || to.isEmpty()) {
-                Toast.makeText(this, "From aur To Station Code dalein!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "From aur To Station chunein!", Toast.LENGTH_SHORT).show();
             } else {
-                searchInApp("connecting trains via alternate route from " + from + " to " + to);
+                searchInApp("connecting trains via alternate route " + from + " to " + to);
             }
         });
         layout.addView(altRouteBtn);
@@ -118,7 +151,7 @@ public class MainActivity extends Activity {
         webSettings.setDomStorageEnabled(true);
         liveWebView.setWebViewClient(new WebViewClient());
         LinearLayout.LayoutParams webParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 1000);
+                LinearLayout.LayoutParams.MATCH_PARENT, 1100);
         webParams.setMargins(0, 20, 0, 20);
         liveWebView.setLayoutParams(webParams);
         layout.addView(liveWebView);
@@ -173,60 +206,4 @@ public class MainActivity extends Activity {
                 Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                         Uri.parse("package:" + getPackageName()));
                 startActivityForResult(intent, 1234);
-                Toast.makeText(this, "Allow 'Display over other apps'", Toast.LENGTH_LONG).show();
-            } else {
-                startService(new Intent(this, FloatingBubbleService.class));
-                Toast.makeText(this, "Bubble Started!", Toast.LENGTH_SHORT).show();
-            }
-        });
-        layout.addView(startBubbleBtn);
-
-        scrollView.addView(layout);
-        setContentView(scrollView);
-        startLiveClock();
-    }
-
-    private void searchInApp(String queryText) {
-        liveWebView.setVisibility(View.VISIBLE);
-        String cleanUrl = "https://google.com" + Uri.encode(queryText);
-        liveWebView.loadUrl(cleanUrl);
-        Toast.makeText(this, "Live Data Load Ho Raha Hai...", Toast.LENGTH_SHORT).show();
-    }
-
-    private void addSectionTitle(LinearLayout layout, String text) {
-        TextView tv = new TextView(this);
-        btnStyle(tv, text);
-        layout.addView(tv);
-    }
-
-    private void btnStyle(TextView tv, String text) {
-        tv.setText(text);
-        tv.setTextSize(17);
-        tv.setTextColor(Color.parseColor("#0D47A1"));
-        tv.setPadding(0, 30, 0, 10);
-    }
-
-    private Button createStyledButton(String text, String colorHex) {
-        Button btn = new Button(this);
-        btn.setText(text);
-        btn.setBackgroundColor(Color.parseColor(colorHex));
-        btn.setTextColor(Color.WHITE);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.setMargins(0, 10, 0, 10);
-        btn.setLayoutParams(params);
-        return btn;
-    }
-
-    private void startLiveClock() {
-        handler.post(new Runnable() {
-            @Override
-            public void run() {
-                String currentTime = new SimpleDateFormat("HH:mm:ss.S", Locale.getDefault()).format(new Date());
-                timerText.setText("⏱ Live Atomic Time: " + currentTime + "\nAC Tatkal: 10:00 AM | Sleeper: 11:00 AM");
-                handler.postDelayed(this, 100);
-            }
-        });
-    }
-            }
-                            
+                
