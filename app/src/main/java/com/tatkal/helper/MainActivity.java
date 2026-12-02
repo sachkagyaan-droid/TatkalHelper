@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
         // SECTION 1: Train Number Route & Live Status
         addSectionTitle(layout, "1️⃣ Train Number Se Route & Stoppage Dekhein");
         trainNoInput = new EditText(this);
-        trainNoInput.setHint("5-Digit Train No. (e.g. 12309 ya 12393)");
+        trainNoInput.setHint("5-Digit Train No. (e.g. 19046 ya 12309)");
         layout.addView(trainNoInput);
 
         Button checkTrainBtn = createStyledButton("🔍 Check Full Route, Stoppages & Live Status", "#1976D2");
@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
             if (tNo.isEmpty()) {
                 Toast.makeText(this, "Pehle Train Number dalein!", Toast.LENGTH_SHORT).show();
             } else {
-                openInAppUrl("https://confirmtkt.com" + tNo);
+                searchInApp(tNo + " train schedule route live running status");
             }
         });
         layout.addView(checkTrainBtn);
@@ -79,21 +79,21 @@ public class MainActivity extends Activity {
         // SECTION 2: Live Seat Availability & Alternate Route Finder
         addSectionTitle(layout, "2️⃣ Live Seat, Tatkal Quota & Alternate Route");
         fromStnInput = new EditText(this);
-        fromStnInput.setHint("From Station Code (e.g. PNBE)");
+        fromStnInput.setHint("From Station Code (e.g. PNBE ya BJU)");
         layout.addView(fromStnInput);
 
         toStnInput = new EditText(this);
-        toStnInput.setHint("To Station Code (e.g. NDLS)");
+        toStnInput.setHint("To Station Code (e.g. NDLS ya ST)");
         layout.addView(toStnInput);
 
-        Button checkSeatBtn = createStyledButton("💺 Check Live Seats & All Trains on Route", "#2E7D32");
+        Button checkSeatBtn = createStyledButton("💺 Check Live Seats & Tatkal Quota", "#2E7D32");
         checkSeatBtn.setOnClickListener(v -> {
             String from = fromStnInput.getText().toString().trim().toUpperCase();
             String to = toStnInput.getText().toString().trim().toUpperCase();
             if (from.isEmpty() || to.isEmpty()) {
                 Toast.makeText(this, "From aur To Station Code dalein!", Toast.LENGTH_SHORT).show();
             } else {
-                openInAppUrl("https://confirmtkt.com" + from + "/to/" + to);
+                searchInApp("trains between " + from + " to " + to + " tatkal seat availability");
             }
         });
         layout.addView(checkSeatBtn);
@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
             if (from.isEmpty() || to.isEmpty()) {
                 Toast.makeText(this, "From aur To Station Code dalein!", Toast.LENGTH_SHORT).show();
             } else {
-                openInAppUrl("https://ixigo.com" + from + "-and-" + to);
+                searchInApp("connecting trains via alternate route from " + from + " to " + to);
             }
         });
         layout.addView(altRouteBtn);
@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
         webSettings.setDomStorageEnabled(true);
         liveWebView.setWebViewClient(new WebViewClient());
         LinearLayout.LayoutParams webParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 900);
+                LinearLayout.LayoutParams.MATCH_PARENT, 1000);
         webParams.setMargins(0, 20, 0, 20);
         liveWebView.setLayoutParams(webParams);
         layout.addView(liveWebView);
@@ -186,19 +186,24 @@ public class MainActivity extends Activity {
         startLiveClock();
     }
 
-    private void openInAppUrl(String url) {
+    private void searchInApp(String queryText) {
         liveWebView.setVisibility(View.VISIBLE);
-        liveWebView.loadUrl(url);
+        String cleanUrl = "https://google.com" + Uri.encode(queryText);
+        liveWebView.loadUrl(cleanUrl);
         Toast.makeText(this, "Live Data Load Ho Raha Hai...", Toast.LENGTH_SHORT).show();
     }
 
     private void addSectionTitle(LinearLayout layout, String text) {
         TextView tv = new TextView(this);
+        btnStyle(tv, text);
+        layout.addView(tv);
+    }
+
+    private void btnStyle(TextView tv, String text) {
         tv.setText(text);
         tv.setTextSize(17);
         tv.setTextColor(Color.parseColor("#0D47A1"));
         tv.setPadding(0, 30, 0, 10);
-        layout.addView(tv);
     }
 
     private Button createStyledButton(String text, String colorHex) {
@@ -223,4 +228,5 @@ public class MainActivity extends Activity {
             }
         });
     }
-}
+            }
+                            
